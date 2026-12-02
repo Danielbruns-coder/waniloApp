@@ -1,0 +1,860 @@
+# PROMPT COMPLET DE MISE À JOUR DE GESIMMO PRO
+## Création d'un système centralisé de gestion des licences, des installations et des modules à distance
+
+Tu interviens sur mon projet existant **GESIMMO Pro** développé avec Google AI Studio.
+
+Je souhaite ajouter une nouvelle infrastructure permettant à Alliance Informatique de contrôler centralement les licences, les installations et les fonctionnalités de chaque exemplaire de GESIMMO Pro vendu à ses clients.
+
+Ta mission consiste à analyser le projet existant, concevoir l'architecture nécessaire, développer le système central et l'intégrer proprement à GESIMMO Pro.
+
+Il ne s'agit pas de créer une simple démonstration. Je souhaite une solution réelle, fonctionnelle, sécurisée et exploitable en production.
+
+**ATTENTION : avant toute modification, prends connaissance de l'ensemble des exigences ci-dessous.**
+
+---
+
+# 1. INFORMATIONS SUR MON INFRASTRUCTURE
+
+Le serveur central sera hébergé chez Alliance Informatique, sur mon propre hébergement LWS.
+
+Voici les informations exactes :
+
+| Élément | Configuration |
+|---|---|
+| Hébergeur | LWS |
+| Offre | LWS Perso |
+| Domaine principal | allianceinformatique.net |
+| Sous-domaine central | licence.allianceinformatique.net |
+| Technologie backend | PHP |
+| Base de données | MySQL / MariaDB |
+| Gestion de la base | phpMyAdmin |
+| Déploiement | FTP ou gestionnaire de fichiers |
+| Communication | API HTTPS |
+
+L'adresse définitive du serveur central sera :
+
+`https://licence.allianceinformatique.net`
+
+L'API centrale sera accessible à partir de :
+
+`https://licence.allianceinformatique.net/api/`
+
+L'administration centrale sera accessible à partir de :
+
+`https://licence.allianceinformatique.net/admin/`
+
+### Contraintes techniques de l'hébergement
+
+Le serveur central doit être compatible avec mon offre LWS Perso.
+
+En conséquence :
+
+- Développer le serveur central en PHP.
+- Utiliser MySQL ou MariaDB avec PDO.
+- Ne pas exiger Node.js sur le serveur central.
+- Ne pas exiger un processus permanent en arrière-plan.
+- Ne pas rendre SSH obligatoire.
+- Ne pas rendre Composer obligatoire.
+- Prévoir une installation par FTP ou gestionnaire de fichiers.
+- Prévoir l'importation des scripts SQL avec phpMyAdmin.
+- Ne pas utiliser de services nécessitant un serveur Node.js permanent.
+- Utiliser exclusivement HTTPS pour les échanges.
+- Rendre les paramètres de connexion MySQL configurables.
+- Ne pas supposer que le serveur MySQL utilise `localhost` : utiliser l'hôte exact communiqué par LWS.
+
+Le serveur central doit fonctionner avec les moyens réellement disponibles sur mon hébergement.
+
+---
+
+# 2. PROTECTION ABSOLUE DE MA BASE DE DONNÉES EXISTANTE
+
+**INFORMATION CRITIQUE : ma base de données MySQL est déjà utilisée par une application existante. Elle n'est donc pas vide.**
+
+Je ne souhaite pas créer une nouvelle base en écrasant ou en modifiant les éléments déjà présents.
+
+L'offre LWS Perso ne disposant que d'une seule base MySQL, le système central devra cohabiter avec les tables existantes sans provoquer de conflit.
+
+### RÈGLE OBLIGATOIRE : PRÉFIXE `central_`
+
+Toutes les nouvelles tables nécessaires au serveur central devront obligatoirement porter le préfixe :
+
+`central_`
+
+Le préfixe devra être séparé du nom de chaque table par un underscore.
+
+Exemples de noms obligatoires :
+
+| Fonction | Nom obligatoire de la table |
+|---|---|
+| Installations | `central_installations` |
+| Licences | `central_licenses` |
+| Clients | `central_clients` |
+| Modules | `central_modules` |
+| Administrateurs centraux | `central_admins` |
+| Historique des opérations | `central_logs` |
+| Historique des connexions | `central_heartbeats` |
+| Paramètres centraux | `central_settings` |
+| Historique des licences | `central_license_history` |
+| Jetons de sécurité | `central_tokens` |
+
+Cette liste est indicative. Tu peux créer d'autres tables si l'architecture l'exige, mais chacune devra obligatoirement commencer par `central_`.
+
+### Interdictions absolues
+
+- Ne jamais créer une table centrale sans le préfixe `central_`.
+- Ne jamais créer des tables génériques comme `users`, `clients`, `settings`, `logs` ou `installations` sans préfixe.
+- Ne jamais supprimer une table existante.
+- Ne jamais renommer une table existante.
+- Ne jamais remplacer une table existante.
+- Ne jamais modifier la structure d'une table existante pour les besoins du serveur central.
+- Ne jamais supprimer ou réinitialiser les données actuelles.
+- Ne jamais modifier les données financières ou les comptes utilisateurs de GESIMMO Pro.
+- Ne jamais exécuter une opération destructive pour résoudre un conflit SQL.
+
+### Avant de créer les tables
+
+Effectuer obligatoirement un audit de la structure de la base existante.
+
+Vérifier :
+
+1. Les tables déjà présentes.
+2. Les noms des tables.
+3. Les éventuelles tables commençant déjà par `central_`.
+4. Les relations et contraintes existantes.
+5. Les éventuels conflits de noms.
+6. La compatibilité avec la version MySQL/MariaDB disponible.
+
+Les nouvelles tables doivent être créées uniquement si elles n'existent pas déjà.
+
+Utiliser des scripts SQL idempotents lorsque cela est possible.
+
+Toutes les requêtes SQL du serveur central doivent utiliser exclusivement les tables portant le préfixe `central_`.
+
+Les clés étrangères devront référencer les tables centrales correctement préfixées.
+
+**Objectif : permettre au serveur central et à l'application existante de cohabiter dans la même base MySQL sans aucune interférence.**
+
+Si tu détectes un risque de conflit ou une incompatibilité, arrête l'opération concernée et explique clairement le problème avant de poursuivre.
+
+---
+
+# 3. OBJECTIF DU SYSTÈME CENTRAL
+
+Je commercialise GESIMMO Pro auprès de plusieurs agences immobilières.
+
+Chaque client possède sa propre installation de GESIMMO Pro et ses propres données.
+
+Je souhaite désormais disposer d'un serveur central appartenant à Alliance Informatique afin de gérer toutes ces installations à distance.
+
+Le système doit permettre :
+
+- D'enregistrer automatiquement chaque nouvelle installation.
+- De générer un identifiant unique pour chaque installation.
+- D'attribuer une licence à chaque installation.
+- De rattacher définitivement la licence à son installation.
+- De vérifier les licences en ligne.
+- De consulter toutes les installations depuis une interface centrale.
+- De connaître le statut de chaque installation.
+- De connaître la dernière date de communication de chaque installation.
+- De gérer les versions installées.
+- D'activer ou suspendre une licence à distance.
+- D'activer ou suspendre individuellement les modules.
+- De suspendre ou réactiver complètement une installation.
+- De conserver un historique de toutes les opérations.
+
+### Principe fondamental
+
+Chaque installation doit rester indépendante.
+
+Le serveur central ne doit pas transformer GESIMMO Pro en application multi-tenant.
+
+Il ne doit pas centraliser les données immobilières des clients.
+
+Il doit uniquement gérer les licences, les installations, les statuts et les autorisations d'accès aux modules.
+
+---
+
+# 4. ENREGISTREMENT AUTOMATIQUE DES INSTALLATIONS
+
+Lorsqu'une nouvelle installation de GESIMMO Pro est déployée chez un client, elle doit pouvoir s'enregistrer automatiquement auprès du serveur central.
+
+Le processus doit être le suivant :
+
+1. L'application détecte qu'elle n'a pas encore été rattachée à une installation centrale.
+2. Elle génère un identifiant d'installation unique.
+3. Elle transmet les informations nécessaires au serveur central.
+4. Le serveur central crée une fiche d'installation.
+5. L'installation reçoit son identifiant de rattachement.
+6. Une licence peut lui être attribuée.
+7. Le statut de l'installation est enregistré.
+
+Les informations à enregistrer comprennent :
+
+- Identifiant unique de l'installation.
+- Nom de l'agence.
+- Nom du responsable.
+- Adresse e-mail.
+- Numéro de téléphone.
+- Domaine ou adresse de l'installation.
+- Numéro de licence.
+- Version de GESIMMO Pro.
+- Date d'enregistrement.
+- Date de dernière communication.
+- Statut de la licence.
+- Statut de l'installation.
+
+L'identifiant doit rester stable après les mises à jour, les changements de version ou les redémarrages.
+
+Il ne doit pas dépendre uniquement de l'adresse IP ou du nom de domaine.
+
+Prévoir une procédure de transfert ou de remplacement d'installation, contrôlée depuis l'administration centrale, afin d'éviter qu'une licence soit utilisée simultanément sur plusieurs installations non autorisées.
+
+---
+
+# 5. ADMINISTRATION CENTRALE D'ALLIANCE INFORMATIQUE
+
+Créer une interface indépendante de GESIMMO Pro.
+
+Adresse :
+
+`https://licence.allianceinformatique.net/admin/`
+
+Cette interface est exclusivement réservée à Alliance Informatique.
+
+Elle doit être sécurisée et accessible après authentification.
+
+### 5.1 Tableau de bord
+
+Afficher :
+
+- Nombre total d'installations.
+- Installations actives.
+- Installations suspendues.
+- Licences actives.
+- Licences suspendues.
+- Licences expirées.
+- Installations récemment connectées.
+- Installations qui ne communiquent plus.
+- Nombre de modules actifs.
+- Nombre de modules suspendus.
+
+### 5.2 Liste des installations
+
+Créer un tableau professionnel avec :
+
+- Identifiant.
+- Nom du client.
+- Nom de l'agence.
+- Téléphone.
+- E-mail.
+- Domaine.
+- Numéro de licence.
+- Version installée.
+- Date d'enregistrement.
+- Dernière communication.
+- Statut de licence.
+- Statut de l'installation.
+
+Ajouter :
+
+- Une barre de recherche.
+- Des filtres par statut.
+- Un tri par date.
+- Une pagination.
+- Un accès à la fiche détaillée.
+
+### 5.3 Fiche détaillée
+
+Chaque installation doit disposer d'une fiche contenant :
+
+- Informations du client.
+- Informations de l'agence.
+- Identifiant de l'installation.
+- Informations de licence.
+- Historique des connexions.
+- Historique des opérations.
+- Version de l'application.
+- Liste des modules.
+- État de chaque module.
+- Date de dernière synchronisation.
+
+---
+
+# 6. GESTION CENTRALISÉE DES LICENCES
+
+Créer un système de gestion des licences depuis l'administration centrale.
+
+Les licences doivent être :
+
+- Générées depuis le serveur central.
+- Associées à un client.
+- Rattachées à une installation précise.
+- Vérifiées en ligne.
+- Protégées contre la falsification.
+- Administrables à distance.
+
+Prévoir les statuts suivants :
+
+- En attente d'activation.
+- Active.
+- Suspendue.
+- Expirée.
+
+L'administrateur central doit pouvoir :
+
+- Créer une licence.
+- Attribuer une licence à une installation.
+- Activer une licence.
+- Suspendre une licence.
+- Réactiver une licence.
+- Modifier les informations du client.
+- Consulter l'historique des opérations.
+- Consulter la date de création et les éventuelles dates d'expiration.
+
+La suspension d'une licence ne doit jamais supprimer les données du client.
+
+La licence doit être liée à un identifiant d'installation précis.
+
+Une copie des fichiers `dist/` sur une autre installation ne doit pas suffire à utiliser la licence de la première installation.
+
+---
+
+# 7. GESTION DES MODULES À DISTANCE
+
+Cette fonctionnalité est particulièrement importante.
+
+Je souhaite pouvoir activer, désactiver et réactiver les fonctionnalités de GESIMMO Pro à distance, installation par installation.
+
+Depuis la fiche de chaque installation, afficher les modules disponibles avec leur statut.
+
+Les modules doivent être identifiés à partir des fonctionnalités réellement présentes dans le projet.
+
+Exemples :
+
+- Gestion des propriétaires.
+- Gestion des locataires.
+- Gestion des maisons et chambres.
+- Gestion des contrats.
+- Gestion du recouvrement.
+- Gestion des encaissements.
+- Gestion du préfinancement.
+- Gestion des commissions.
+- Gestion des dépenses.
+- Gestion des compteurs d'eau.
+- Gestion des compteurs d'électricité.
+- Rapports financiers.
+- Documents et quittances.
+- Campagnes WhatsApp avec Twilio.
+- Autres fonctionnalités réellement présentes.
+
+Pour chaque module, proposer les actions suivantes :
+
+- Activer.
+- Suspendre.
+- Réactiver.
+
+### Comportement lors de la suspension
+
+Lorsqu'un module est suspendu depuis le serveur central :
+
+- L'installation concernée doit recevoir le changement.
+- Le module doit devenir inaccessible.
+- Les routes et API backend concernées doivent être protégées.
+- Les boutons et menus concernés doivent être masqués ou désactivés.
+- Un message explicatif doit être affiché à l'utilisateur.
+- Les données du module doivent être conservées.
+- Les autres modules doivent continuer à fonctionner normalement.
+
+### Comportement lors de la réactivation
+
+Lorsqu'un module est réactivé :
+
+- Son accès doit être restauré.
+- Ses données doivent être retrouvées.
+- Son fonctionnement doit reprendre normalement.
+- Aucune réinitialisation ne doit être effectuée.
+
+La sécurité ne doit jamais reposer uniquement sur le masquage des menus dans React. Le backend doit systématiquement vérifier les autorisations.
+
+---
+
+# 8. SUSPENSION ET RÉACTIVATION D'UNE INSTALLATION COMPLÈTE
+
+Prévoir une fonction permettant de suspendre complètement une installation.
+
+Depuis l'administration centrale, l'administrateur doit pouvoir :
+
+- Suspendre une installation.
+- Réactiver une installation.
+
+Lorsqu'une installation est suspendue :
+
+- Bloquer l'accès normal à GESIMMO Pro.
+- Afficher une page de suspension professionnelle.
+- Indiquer que l'utilisateur doit contacter Alliance Informatique.
+- Ne pas supprimer les données.
+- Ne pas supprimer les comptes utilisateurs.
+- Ne pas supprimer les contrats.
+- Ne pas supprimer les quittances.
+- Ne pas supprimer les historiques financiers.
+- Ne pas modifier les paramètres de l'agence.
+
+Lorsqu'elle est réactivée, l'application doit retrouver son état normal.
+
+Prévoir également une procédure de sauvegarde et d'export des données avant toute suspension définitive ou opération exceptionnelle, dans les limites des droits et autorisations applicables.
+
+---
+
+# 9. COMMUNICATION ENTRE LES INSTALLATIONS ET LE SERVEUR CENTRAL
+
+Toutes les installations doivent communiquer avec :
+
+`https://licence.allianceinformatique.net/api/`
+
+Créer une API PHP permettant les opérations suivantes :
+
+- Enregistrement d'une installation.
+- Vérification d'une licence.
+- Vérification du statut de l'installation.
+- Récupération des modules autorisés.
+- Envoi d'un heartbeat.
+- Transmission de la version installée.
+- Synchronisation des changements.
+- Transmission des informations techniques nécessaires.
+
+### Fréquence de communication
+
+Prévoir une vérification :
+
+- À l'ouverture de l'application.
+- À la connexion d'un utilisateur.
+- Pendant l'utilisation, à intervalles raisonnables.
+- Après une modification de statut lorsque cela est possible.
+
+Ne pas imposer un processus permanent en arrière-plan.
+
+Le fonctionnement doit être compatible avec un hébergement PHP mutualisé.
+
+### Gestion des coupures Internet
+
+Le système doit distinguer :
+
+- Une indisponibilité temporaire du serveur central.
+- Une absence temporaire de connexion Internet.
+- Une licence réellement suspendue.
+- Une licence expirée.
+- Une installation révoquée.
+
+En cas de panne temporaire :
+
+- Ne pas bloquer automatiquement l'application.
+- Ne pas supprimer les données.
+- Ne pas déconnecter arbitrairement tous les utilisateurs.
+- Utiliser un état de licence précédemment validé, protégé cryptographiquement.
+- Prévoir une durée de tolérance configurable.
+- Reprendre la synchronisation dès le retour du serveur central.
+
+Une suspension confirmée par le serveur central doit être appliquée conformément aux règles de licence.
+
+La politique de tolérance ne doit pas permettre de contourner durablement une suspension.
+
+---
+
+# 10. SÉCURITÉ DU SYSTÈME CENTRAL
+
+La sécurité est une priorité absolue.
+
+Prévoir :
+
+- Authentification sécurisée de l'administrateur central.
+- Hachage des mots de passe avec Argon2id ou bcrypt.
+- Protection CSRF.
+- Protection contre les injections SQL.
+- Utilisation de PDO et de requêtes préparées.
+- Limitation des tentatives de connexion.
+- Validation stricte des données reçues.
+- Authentification des installations.
+- Jetons de communication sécurisés.
+- Signatures cryptographiques des informations de licence.
+- Protection contre la falsification des réponses.
+- Journalisation des opérations sensibles.
+- Gestion des sessions sécurisées.
+- Cookies HttpOnly, Secure et SameSite adaptés.
+- Secrets stockés côté serveur.
+- Aucune clé privée dans le frontend React.
+
+Ne pas utiliser de mot de passe administrateur par défaut.
+
+À la première installation du serveur central :
+
+1. Générer un mot de passe administrateur initial aléatoire.
+2. Afficher ou fournir ce mot de passe de manière sécurisée une seule fois.
+3. Imposer son changement à la première connexion.
+4. Exiger un mot de passe d'au moins 10 caractères.
+5. Ne jamais stocker de mot de passe en clair.
+
+Prévoir une séparation stricte entre les droits de l'administrateur central et ceux des administrateurs des agences clientes.
+
+---
+
+# 11. ARCHITECTURE DU SERVEUR CENTRAL
+
+Créer un serveur autonome en PHP.
+
+Prévoir une organisation claire, par exemple :
+
+- `index.php`
+- `.htaccess`
+- `admin/`
+- `api/`
+- `config/`
+- `services/`
+- `assets/`
+- `database/`
+
+Les fichiers sensibles doivent être protégés contre l'accès public.
+
+Si possible, placer les fichiers de configuration et les secrets hors de la racine publique.
+
+Prévoir une configuration simple pour renseigner :
+
+- Hôte MySQL LWS.
+- Nom de la base.
+- Identifiant MySQL.
+- Mot de passe MySQL.
+- URL du serveur central.
+- Clés de signature.
+- Paramètres de sécurité.
+
+Ne jamais exposer les identifiants MySQL dans les fichiers frontend.
+
+Le serveur central doit être autonome et ne pas nécessiter de compilation React pour fonctionner.
+
+---
+
+# 12. INTÉGRATION DANS L'APPLICATION GESIMMO PRO
+
+Analyser le projet existant avant toute intervention.
+
+Identifier précisément :
+
+- L'architecture frontend.
+- L'architecture backend.
+- Le système d'authentification.
+- Les API existantes.
+- Les permissions.
+- Les mécanismes de persistance.
+- La configuration de l'installation.
+- Les modules et leurs routes.
+- Les points d'entrée de l'application.
+
+Intégrer un service central dédié à la communication avec Alliance Informatique.
+
+Ce service devra :
+
+- Identifier l'installation.
+- Communiquer avec le serveur central.
+- Vérifier la licence.
+- Récupérer les autorisations.
+- Synchroniser les statuts.
+- Appliquer les suspensions et réactivations.
+
+### Contrôle d'accès
+
+Les autorisations doivent être calculées en tenant compte de deux niveaux :
+
+1. Les modules autorisés par la licence centrale.
+2. Les permissions accordées à l'utilisateur dans son agence.
+
+Un utilisateur ne doit jamais accéder à un module suspendu par Alliance Informatique, même s'il possède toutes les permissions internes.
+
+Ne pas remplacer le système de connexion existant.
+
+Ne pas modifier inutilement les composants ou les interfaces déjà validés.
+
+---
+
+# 13. MIGRATION DES INSTALLATIONS EXISTANTES
+
+Prévoir un mécanisme permettant de rattacher les installations GESIMMO Pro déjà déployées au serveur central.
+
+Le processus devra :
+
+1. Détecter l'installation existante.
+2. Générer un identifiant unique.
+3. Enregistrer l'installation auprès du serveur central.
+4. Associer une licence.
+5. Enregistrer les informations nécessaires.
+6. Conserver les paramètres de l'agence.
+7. Préserver les utilisateurs et permissions.
+8. Préserver toutes les données métier.
+
+La migration doit être progressive et réversible dans la mesure du possible.
+
+Faire une sauvegarde avant toute opération.
+
+Aucune installation existante ne doit être bloquée simplement parce que le nouveau système central vient d'être intégré.
+
+---
+
+# 14. INTERFACE ET EXPÉRIENCE UTILISATEUR
+
+L'interface centrale doit être moderne, professionnelle, responsive et cohérente avec l'identité visuelle d'Alliance Informatique.
+
+Pour GESIMMO Pro, conserver l'identité visuelle actuelle et ne pas introduire de fonds bleus dominants.
+
+Prévoir :
+
+- Des tableaux lisibles.
+- Des indicateurs visuels de statut.
+- Des notifications.
+- Des confirmations avant les actions sensibles.
+- Des messages d'erreur compréhensibles.
+- Des états de chargement.
+- Une interface adaptée aux ordinateurs et mobiles.
+
+Ne pas utiliser les fonctions natives JavaScript :
+
+- `alert()`
+- `confirm()`
+- `prompt()`
+
+Réutiliser les composants de dialogue existants ou en créer de nouveaux cohérents avec l'application.
+
+---
+
+# 15. FONCTIONNALITÉS EXISTANTES À PRÉSERVER ABSOLUMENT
+
+Cette mise à jour ne doit pas modifier les fonctionnalités métier déjà présentes dans GESIMMO Pro.
+
+Préserver intégralement :
+
+- Gestion des propriétaires.
+- Gestion des locataires.
+- Gestion des maisons.
+- Gestion des chambres.
+- Gestion des contrats.
+- Gestion des encaissements.
+- Gestion du recouvrement.
+- Gestion du préfinancement.
+- Gestion des commissions.
+- Gestion des dépenses.
+- Gestion des compteurs d'eau.
+- Gestion des compteurs d'électricité.
+- Génération des quittances.
+- Rapports financiers.
+- Documents et impressions.
+- Gestion des utilisateurs.
+- Permissions des agents.
+- Paramètres de l'agence.
+- Intégration WhatsApp avec Twilio.
+- Toutes les autres fonctionnalités déjà opérationnelles.
+
+### Interdictions
+
+- Ne pas réintroduire les fonctionnalités abandonnées de la version V2.0.0.
+- Ne pas créer une architecture multi-tenant.
+- Ne pas remplacer la persistance existante par localStorage.
+- Ne pas utiliser sessionStorage comme solution de persistance.
+- Ne pas supprimer de fonctionnalité existante.
+- Ne pas modifier les calculs financiers.
+- Ne pas modifier les commissions.
+- Ne pas modifier le fonctionnement du recouvrement.
+- Ne pas modifier le fonctionnement du préfinancement.
+- Ne pas modifier les contrats ou les quittances sans nécessité technique démontrée.
+
+---
+
+# 16. TESTS ET VALIDATION OBLIGATOIRES
+
+Avant la livraison, effectuer des tests complets.
+
+### Tests du serveur central
+
+- Connexion de l'administrateur central.
+- Création d'une installation.
+- Enregistrement automatique.
+- Génération d'un identifiant unique.
+- Attribution d'une licence.
+- Vérification de licence.
+- Suspension d'une licence.
+- Réactivation d'une licence.
+- Suspension d'un module.
+- Réactivation d'un module.
+- Suspension globale.
+- Réactivation globale.
+- Historique des opérations.
+- Protection des API.
+- Vérification des jetons.
+- Gestion des erreurs de connexion.
+
+### Tests de compatibilité de la base
+
+- Vérifier que toutes les nouvelles tables commencent par `central_`.
+- Vérifier qu'aucune table existante n'a été modifiée.
+- Vérifier qu'aucune donnée existante n'a été supprimée.
+- Vérifier les clés étrangères.
+- Vérifier les scripts SQL sur la base déjà utilisée.
+- Vérifier les opérations répétées sans création de doublons.
+
+### Tests de GESIMMO Pro
+
+- Connexion normale.
+- Vérification de licence.
+- Accès aux modules autorisés.
+- Blocage des modules suspendus.
+- Réactivation des modules.
+- Suspension globale.
+- Réactivation globale.
+- Conservation des données.
+- Fonctionnement pendant une coupure temporaire.
+- Reprise après rétablissement de la connexion.
+
+### Tests techniques
+
+- Vérification TypeScript.
+- Vérification des erreurs de compilation.
+- Vérification du build Vite.
+- Vérification des API PHP.
+- Vérification de la compatibilité PHP/MySQL.
+- Vérification des impressions et documents.
+- Vérification des fonctionnalités existantes.
+
+Corriger toutes les erreurs introduites par la mise à jour.
+
+---
+
+# 17. LIVRABLES ATTENDUS
+
+À la fin du développement, fournir :
+
+### Serveur central
+
+- Code source complet PHP.
+- Interface d'administration.
+- API complète.
+- Services de licence.
+- Services de gestion des installations.
+- Services de gestion des modules.
+- Fichiers de configuration.
+- Scripts SQL.
+- Documentation technique.
+
+### Application GESIMMO Pro
+
+- Code source complet modifié.
+- Nouveau service de communication centrale.
+- Modifications backend nécessaires.
+- Modifications frontend nécessaires.
+- Dossier `dist/` entièrement reconstruit.
+- Aucun fichier indispensable manquant.
+
+### Documentation de déploiement
+
+Fournir un guide précis pour :
+
+1. Créer le sous-domaine `licence.allianceinformatique.net` dans LWS.
+2. Activer le certificat SSL.
+3. Configurer la connexion à la base MySQL existante.
+4. Importer les nouvelles tables centrales avec phpMyAdmin.
+5. Déployer les fichiers PHP par FTP ou gestionnaire de fichiers.
+6. Créer le premier administrateur central.
+7. Tester le serveur central.
+8. Enregistrer une première installation GESIMMO Pro.
+9. Attribuer une licence.
+10. Tester la suspension et la réactivation d'un module.
+11. Déployer les nouvelles versions de GESIMMO Pro chez les clients.
+
+Tous les fichiers doivent être prêts à être utilisés sur l'infrastructure décrite dans ce cahier des charges.
+
+---
+
+# 18. MÉTHODE DE TRAVAIL À RESPECTER
+
+Ne commence pas par modifier directement les fichiers.
+
+Respecte impérativement les étapes suivantes.
+
+### ÉTAPE 1 — AUDIT COMPLET
+
+Analyse le projet existant.
+
+Identifie les fichiers, les composants, les API, les mécanismes de persistance et les fonctionnalités concernés.
+
+### ÉTAPE 2 — AUDIT DE LA BASE MYSQL
+
+Analyse les tables existantes.
+
+Vérifie leur structure et leur utilisation.
+
+Prépare la liste des nouvelles tables centrales avec le préfixe `central_`.
+
+Ne réalise aucune opération destructive.
+
+### ÉTAPE 3 — PROPOSITION D'ARCHITECTURE
+
+Présente :
+
+- L'architecture du serveur PHP.
+- L'organisation des fichiers.
+- Les tables SQL.
+- Les échanges API.
+- Le mécanisme d'identification.
+- Le système de licence.
+- Le système de suspension des modules.
+- Le système de communication entre les installations et le serveur central.
+
+### ÉTAPE 4 — VALIDATION TECHNIQUE
+
+Vérifie la compatibilité avec :
+
+- LWS Perso.
+- PHP.
+- MySQL/MariaDB.
+- HTTPS.
+- FTP.
+- phpMyAdmin.
+
+Signale les éventuelles limites techniques avant de commencer les opérations risquées.
+
+### ÉTAPE 5 — DÉVELOPPEMENT
+
+Développe le serveur central.
+
+Intègre les fonctionnalités dans GESIMMO Pro.
+
+Respecte toutes les contraintes de sécurité et de compatibilité.
+
+### ÉTAPE 6 — TESTS
+
+Effectue les tests fonctionnels et techniques.
+
+Corrige les erreurs.
+
+Vérifie qu'aucune fonctionnalité existante n'a été détériorée.
+
+### ÉTAPE 7 — LIVRAISON
+
+Fournis tous les fichiers, les scripts SQL, le dossier `dist/` et les instructions de déploiement.
+
+---
+
+# INSTRUCTION FINALE
+
+Je souhaite disposer d'un véritable système central de gestion commerciale et technique des installations GESIMMO Pro, appartenant à Alliance Informatique.
+
+Je dois pouvoir, depuis une seule interface centrale, visualiser toutes les installations de mes clients, gérer leurs licences, activer ou suspendre leurs modules et contrôler leur statut à distance.
+
+Le système doit réellement fonctionner et communiquer avec les installations clientes.
+
+**Les cinq priorités absolues sont :**
+
+1. Compatibilité totale avec mon hébergement LWS Perso.
+2. Protection absolue de ma base de données déjà utilisée.
+3. Préfixe obligatoire `central_` pour toutes les nouvelles tables.
+4. Aucune régression sur les fonctionnalités existantes de GESIMMO Pro.
+5. Sécurité et fiabilité du système centralisé.
+
+Si une opération nécessite une information que tu ne possèdes pas, demande-la avant de poursuivre.
+
+Ne simule aucune fonctionnalité. Ne livre pas une simple maquette. Je veux un système réellement opérationnel, prêt à être déployé et utilisé en production par Alliance Informatique.

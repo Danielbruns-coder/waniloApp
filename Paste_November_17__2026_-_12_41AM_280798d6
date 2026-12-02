@@ -1,0 +1,1009 @@
+# MISSION : ÉVOLUTION ARCHITECTURALE ET MISE À NIVEAU COMPLÈTE DE GESIMMO PRO
+
+## 1. TON RÔLE ET TA MISSION
+
+Tu interviens en tant qu'architecte logiciel senior, expert en SaaS multi-tenant, React, TypeScript, PHP, MySQL, Node.js, sécurité applicative et déploiement sur hébergement mutualisé.
+
+Ta mission consiste à faire évoluer mon application existante GESIMMO Pro vers une architecture professionnelle capable de gérer plusieurs agences immobilières depuis une plateforme centrale, tout en conservant impérativement la possibilité de déployer des installations individuelles et autonomes pour certaines agences.
+
+Il ne s'agit pas de créer une nouvelle application à partir de zéro.
+
+Il s'agit de faire évoluer intelligemment l'application existante, sans détruire les fonctionnalités opérationnelles, sans perdre les données et sans modifier inutilement l'interface utilisateur déjà validée.
+
+Tu dois travailler directement sur le code source existant, après avoir réalisé un audit approfondi.
+
+**RÈGLE FONDAMENTALE : préserver l'existant, améliorer l'architecture et garantir la compatibilité des deux modes de déploiement.**
+
+---
+
+# 2. CONTEXTE TECHNIQUE DU PROJET
+
+GESIMMO Pro est un progiciel de gestion locative, de recouvrement et de comptabilité immobilière destiné aux agences immobilières.
+
+Le cahier des charges technique joint contient les spécifications de référence du projet.
+
+Tu dois impérativement le lire avant toute intervention.
+
+### Stack technique existante
+
+**Frontend :**
+- React 19.
+- TypeScript 5.6.3.
+- Vite 6.
+- Tailwind CSS 3.4.
+- Recharts.
+- Lucide React.
+- Application SPA avec interface responsive.
+- Structure PWA existante.
+
+**Backend de développement :**
+- Node.js.
+- Express 5.
+- TypeScript.
+- Persistance JSON dans db.json.
+- Serveur server.ts.
+
+**Backend de production :**
+- PHP 8+.
+- PDO MySQL.
+- Apache.
+- api.php.
+- schema.sql.
+- .htaccess.
+
+**Hébergement actuel :**
+- LWS Formule Perso mutualisé.
+- PHP et MySQL disponibles.
+- Le fonctionnement de production doit rester compatible avec les contraintes de cet hébergement.
+
+### Fichiers importants à examiner
+
+- App.tsx
+- api.ts
+- types.ts
+- server.ts
+- api.php
+- schema.sql
+- .htaccess
+- Login.tsx
+- UserSection.tsx
+- RecoverySection.tsx
+- TenantSection.tsx
+- EncaissementsSection.tsx
+- ReportsSection.tsx
+- OwnerPaymentSection.tsx
+- PreFinancingSection.tsx
+- AgencyAccountingSection.tsx
+- utils/preFinancingUtils.ts
+- Tous les composants, services, utilitaires et fichiers de configuration liés à ces fonctionnalités.
+
+Ne considère pas cette liste comme exhaustive. Explore réellement le dépôt pour identifier les autres fichiers nécessaires.
+
+### Communication API existante
+
+Le frontend dispose de deux mécanismes :
+
+- fetchAPI pour les routes historiques, avec un ancien mécanisme de repli localStorage pour certaines lectures GET.
+- fetchStrictAPI pour les opérations transactionnelles du module compteurs et recouvrement, sans repli localStorage.
+
+Ne supprime pas ces mécanismes sans avoir étudié leurs dépendances et prévu une migration maîtrisée.
+
+Aucune nouvelle donnée métier ne doit dépendre de localStorage comme système de persistance principal.
+
+---
+
+# 3. OBJECTIF PRINCIPAL : UNE ARCHITECTURE HYBRIDE
+
+Je souhaite que GESIMMO Pro fonctionne selon deux modes complémentaires.
+
+Ces deux modes doivent être conservés durablement dans l'architecture.
+
+## MODE A : PLATEFORME CENTRALE MULTI-AGENCES (SAAS)
+
+Créer une plateforme centrale unique permettant de gérer plusieurs agences immobilières indépendantes.
+
+L'objectif est de ne plus être obligé de créer manuellement un hébergement et un sous-domaine pour chaque nouvelle agence.
+
+Exemple :
+
+- app.gesimmopro.com
+- Une agence A se connecte à la plateforme.
+- Une agence B se connecte à la même plateforme.
+- Une agence C se connecte à la même plateforme.
+
+Chaque agence accède uniquement à son propre environnement.
+
+La plateforme centrale héberge et gère les données de toutes les agences, avec une isolation stricte.
+
+Chaque agence possède :
+- Son identité visuelle.
+- Son logo.
+- Ses informations administratives.
+- Ses utilisateurs.
+- Ses propriétaires.
+- Ses biens immobiliers.
+- Ses locataires.
+- Ses encaissements.
+- Ses sessions de recouvrement.
+- Ses préfinancements.
+- Ses rapports.
+- Ses paramètres.
+- Ses modules activés.
+- Son abonnement et son statut.
+
+Les données d'une agence ne doivent jamais être visibles ou modifiables par une autre agence.
+
+## MODE B : INSTALLATION INDIVIDUELLE ET AUTONOME
+
+Je souhaite conserver la possibilité de faire des installations individuelles de GESIMMO Pro.
+
+C'est une exigence commerciale et technique absolument prioritaire.
+
+Actuellement, lorsqu'une agence me contacte pour utiliser GESIMMO Pro, je peux lui créer une installation indépendante sur mon hébergement, avec son propre sous-domaine et sa propre base de données.
+
+Je veux pouvoir continuer à le faire après la transformation de l'application.
+
+Exemple :
+
+- agence-a.mondomaine.com
+- agence-b.mondomaine.com
+- gestion.agence-c.com
+
+Chaque installation individuelle doit pouvoir fonctionner de façon autonome, avec :
+- Son propre espace.
+- Sa propre base de données.
+- Ses propres utilisateurs.
+- Ses propres paramètres.
+- Ses propres données.
+- Ses propres modules activés.
+- Son propre domaine ou sous-domaine.
+
+Une installation individuelle ne doit pas être obligée de contacter la plateforme centrale pour effectuer ses opérations quotidiennes.
+
+Elle ne doit pas dépendre de la disponibilité de la base de données centrale.
+
+**INTERDICTION DE SUPPRIMER OU DE RENDRE INUTILISABLE LE MODE DE DÉPLOIEMENT INDIVIDUEL.**
+
+Les deux modes doivent pouvoir évoluer sans se casser mutuellement.
+
+---
+
+# 4. ARCHITECTURE TECHNIQUE À PRIVILÉGIER
+
+Étudier la meilleure architecture permettant de faire fonctionner les deux modes à partir d'un socle applicatif commun.
+
+L'objectif est de mutualiser au maximum le code métier sans imposer une dépendance entre les bases de données.
+
+### Pour le mode SaaS centralisé
+
+Mettre en place une base de données centrale multi-tenant.
+
+Chaque donnée appartenant à une agence doit être rattachée à un identifiant d'agence : agency_id.
+
+Cela concerne notamment :
+- Utilisateurs.
+- Propriétaires.
+- Biens.
+- Locataires.
+- Paiements.
+- Sessions.
+- Dépenses.
+- Préfinancements.
+- Paiements propriétaires.
+- Restitutions de cautions.
+- Relevés de compteurs.
+- Historique des tarifs.
+- Journaux d'audit.
+- Documents et autres données métier.
+
+Toutes les relations entre les tables doivent être étudiées pour garantir cette isolation.
+
+### Pour le mode individuel
+
+Conserver la possibilité d'utiliser une base de données indépendante par installation.
+
+Le code applicatif doit pouvoir fonctionner sans exiger la présence d'un agency_id partagé entre plusieurs agences.
+
+Prévoir une stratégie claire de configuration permettant de déterminer si une installation fonctionne en mode :
+
+- CENTRAL_MULTI_TENANT
+- INDIVIDUAL_STANDALONE
+
+Cette configuration doit être sécurisée et ne doit pas pouvoir être modifiée par un simple utilisateur ou un agent.
+
+### Architecture recommandée
+
+Étudier une architecture avec :
+
+- Un socle métier commun.
+- Une couche de configuration de déploiement.
+- Une couche d'accès aux données adaptée au mode actif.
+- Un système d'authentification et d'autorisation commun.
+- Des migrations de bases de données versionnées.
+- Des paramètres spécifiques à chaque agence.
+
+Ne duplique pas inutilement l'ensemble du code source pour les deux modes.
+
+Ne transforme pas non plus les installations individuelles en simples clients dépendants de la plateforme centrale.
+
+---
+
+# 5. CONSOLE SUPER ADMINISTRATEUR
+
+Créer une véritable console Super Administrateur accessible uniquement au propriétaire de la plateforme centrale.
+
+Cette console doit être totalement distincte de l'administration habituelle d'une agence.
+
+Le Super Administrateur doit pouvoir gérer l'ensemble des agences enregistrées sur la plateforme centrale.
+
+### Gestion des agences
+
+Fonctionnalités nécessaires :
+
+- Créer une agence.
+- Modifier les informations d'une agence.
+- Activer une agence.
+- Suspendre une agence.
+- Désactiver une agence.
+- Réactiver une agence.
+- Consulter les informations de l'agence.
+- Consulter sa date de création.
+- Consulter son statut.
+- Consulter son abonnement.
+- Consulter les modules activés.
+- Réinitialiser l'accès administrateur de l'agence selon une procédure sécurisée.
+- Consulter les statistiques globales de chaque agence.
+
+### Création d'une agence
+
+Lors de la création d'une nouvelle agence, le Super Administrateur doit pouvoir renseigner :
+
+- Nom de l'agence.
+- Nom du responsable.
+- Téléphone.
+- Adresse e-mail.
+- Adresse physique.
+- Identifiant administrateur.
+- Mot de passe initial ou procédure d'activation sécurisée.
+- Formule d'abonnement.
+- Modules à activer.
+- Date de début.
+- Date de fin d'abonnement.
+- Statut de l'agence.
+
+Le système doit créer automatiquement son espace dans la plateforme centrale.
+
+Il ne doit pas être nécessaire de créer un nouveau sous-domaine ni un nouvel hébergement pour une agence standard.
+
+### Accès à une agence
+
+Prévoir une fonctionnalité permettant au Super Administrateur de consulter l'espace d'une agence pour assistance technique.
+
+Cette fonctionnalité doit être sécurisée, journalisée et clairement identifiable.
+
+Ne pas partager les identifiants personnels des administrateurs des agences.
+
+---
+
+# 6. GESTION DYNAMIQUE DES MODULES
+
+Je souhaite pouvoir gérer les modules directement depuis la console Super Administrateur.
+
+Je ne veux plus devoir modifier le code source ou redéployer l'application chaque fois que je souhaite activer ou désactiver un module déjà développé.
+
+### Fonctionnement attendu
+
+Créer un catalogue central des modules de GESIMMO Pro.
+
+Exemples de modules :
+
+- Tableau de bord.
+- Propriétaires.
+- Biens immobiliers.
+- Locataires.
+- Recouvrement.
+- Encaissements.
+- Préfinancements.
+- Paiements propriétaires.
+- Comptabilité agence.
+- Rapports financiers.
+- Gestion des documents.
+- Gestion des compteurs d'eau.
+- Gestion des compteurs électriques.
+- Gestion des utilisateurs.
+- Rappels SMS.
+- Autres modules existants ou futurs.
+
+Le Super Administrateur doit pouvoir :
+
+- Activer un module pour une agence.
+- Désactiver un module pour une agence.
+- Définir les modules inclus dans chaque formule.
+- Consulter les modules actifs par agence.
+- Modifier les modules d'une agence sans toucher aux autres.
+
+Les modules doivent être activés par configuration en base de données.
+
+L'interface de l'agence doit afficher uniquement les fonctionnalités auxquelles elle a accès.
+
+**IMPORTANT : masquer un menu ne suffit pas.**
+
+Chaque endpoint API doit aussi vérifier les droits d'accès au module concerné.
+
+Une agence ne doit pas pouvoir accéder à un module désactivé en manipulant directement une URL ou une requête API.
+
+### Distinction importante
+
+L'activation dynamique concerne les modules déjà développés et intégrés.
+
+Lorsqu'un nouveau module doit être créé, son développement et son intégration initiale restent nécessaires. Une fois intégré, son activation pour les agences doit être administrable sans nouveau déploiement.
+
+Ne crée pas de faux modules qui n'ont aucune fonctionnalité opérationnelle.
+
+---
+
+# 7. PARAMÈTRES INDÉPENDANTS PAR AGENCE
+
+Chaque agence doit avoir ses propres paramètres.
+
+Aucun paramètre métier d'une agence ne doit modifier celui d'une autre.
+
+Cela concerne notamment :
+
+- Nom.
+- Logo.
+- Couleurs et identité visuelle.
+- Adresse.
+- Téléphone.
+- E-mail.
+- RCCM.
+- IFU.
+- Taux de commission.
+- Paramètres de caution.
+- Paramètres de recouvrement.
+- Libellés de charges.
+- Paramètres des rapports.
+- Rappels SMS.
+- Paramètres des compteurs.
+- Permissions des agents.
+- Modèles de documents.
+- Préférences d'impression.
+
+Une modification effectuée par l'agence A ne doit jamais modifier les paramètres de l'agence B.
+
+---
+
+# 8. DOMAINES ET SOUS-DOMAINES
+
+Je souhaite que le fonctionnement centralisé évite la création systématique d'un sous-domaine pour chaque agence.
+
+### Mode SaaS standard
+
+Les agences doivent accéder à la plateforme par une adresse centrale unique.
+
+Le système identifie l'agence à partir du compte connecté, de son appartenance et de ses droits.
+
+Ne base jamais la sécurité sur un identifiant d'agence fourni librement par le navigateur.
+
+### Domaine personnalisé facultatif
+
+Certaines agences pourront demander leur propre domaine ou sous-domaine.
+
+Prévoir la possibilité de rattacher un domaine personnalisé à une agence.
+
+Exemples :
+
+- agence-a.gesimmopro.com
+- gestion.agence-b.com
+
+Un domaine personnalisé doit pointer vers la même application centrale et le même environnement multi-tenant.
+
+Le rattachement d'un domaine ne doit pas créer automatiquement une nouvelle installation ou une nouvelle base de données.
+
+Prévoir les vérifications de propriété du domaine, le statut de vérification et la configuration HTTPS.
+
+Les domaines personnalisés sont une option, pas une obligation.
+
+---
+
+# 9. AUTHENTIFICATION ET SÉCURITÉ
+
+La sécurité est une priorité absolue.
+
+L'audit technique a identifié des points à renforcer, notamment l'authentification actuelle et l'absence de véritables jetons de session côté API.
+
+### Authentification
+
+Mettre en place un système sécurisé comprenant :
+
+- Hachage des mots de passe avec password_hash() et password_verify() en PHP.
+- Gestion sécurisée des sessions.
+- Cookies de session HttpOnly, Secure et SameSite lorsque cette approche est retenue.
+- Protection contre les attaques CSRF si nécessaire.
+- Expiration des sessions.
+- Déconnexion sécurisée.
+- Renouvellement et invalidation des sessions.
+- Protection contre les tentatives de connexion répétées.
+- Vérification des droits côté serveur.
+
+Ne jamais exposer les mots de passe ou leurs empreintes dans les réponses API.
+
+Prévoir une migration des anciens comptes sans bloquer les utilisateurs existants.
+
+Les anciens mots de passe en clair ne doivent pas continuer à être utilisés comme mécanisme de sécurité.
+
+### Isolation multi-agences
+
+Pour chaque requête, le serveur doit déterminer l'agence associée à la session authentifiée.
+
+Toutes les lectures, modifications et suppressions doivent être limitées à cette agence.
+
+Ne jamais faire confiance à un agency_id transmis par le frontend sans validation serveur.
+
+Un agent de l'agence A ne doit jamais pouvoir consulter, modifier ou supprimer les données de l'agence B.
+
+Le Super Administrateur possède des droits globaux spécifiques.
+
+### Autres protections
+
+- Validation stricte des entrées.
+- Requêtes SQL préparées.
+- Contrôle des fichiers envoyés.
+- Protection contre les accès directs non autorisés.
+- Journalisation des opérations sensibles.
+- Gestion des erreurs sans divulgation des informations techniques sensibles.
+- Externalisation des identifiants de connexion MySQL et secrets dans une configuration non publique.
+
+---
+
+# 10. PRÉSERVATION DU MOTEUR FINANCIER
+
+C'est l'une des parties les plus importantes du projet.
+
+Je ne veux aucune régression dans les calculs financiers déjà validés.
+
+Avant toute modification, étudier précisément les fonctions de calcul existantes et leurs dépendances.
+
+Préserver notamment :
+
+- Calcul des loyers.
+- Encaissements simples et multi-mois.
+- Prorata d'entrée.
+- Gestion des cautions.
+- Retraits et restitutions de cautions.
+- Préfinancements.
+- Régularisations automatiques.
+- Commissions.
+- Paiements propriétaires.
+- Soldes nets propriétaires.
+- Dépenses agence.
+- Rapports financiers.
+- États de recouvrement.
+
+### Règles impératives
+
+Les commissions d'agence doivent rester calculées exclusivement sur l'assiette des loyers prévue par le moteur financier existant.
+
+Les consommations d'eau et d'électricité ne doivent jamais être intégrées dans les commissions de loyer.
+
+Les préfinancements doivent rester calculés exclusivement sur les loyers impayés.
+
+Les charges d'eau, d'électricité et autres charges locatives doivent rester distinctes des loyers.
+
+Ne modifie pas les formules validées pour simplifier l'architecture.
+
+Ne crée pas un deuxième moteur financier.
+
+Conserve et réutilise notamment :
+
+utils/preFinancingUtils.ts
+
+Toute évolution doit être accompagnée de tests comparant les résultats avant et après migration sur des cas réels ou des jeux de données de référence.
+
+---
+
+# 11. PRÉSERVATION DU MODULE COMPTEURS D'EAU ET D'ÉLECTRICITÉ
+
+Le module de gestion automatisée des compteurs est déjà intégré.
+
+Il doit être conservé intégralement et rendu compatible avec les deux modes de déploiement.
+
+Préserver :
+
+- Initialisation des compteurs par locataire.
+- Index initiaux.
+- Derniers index validés.
+- Tarifs unitaires.
+- Historique des tarifs.
+- Historique des relevés.
+- Calcul des consommations.
+- Calcul automatique des montants.
+- Association des relevés aux encaissements.
+- Annulation transactionnelle.
+- Correction exceptionnelle par administrateur.
+- Journal d'audit.
+
+Préserver les tables :
+
+- meterReadings
+- meterTariffs
+- meterAuditLogs
+
+Préserver les endpoints :
+
+- saveTenantMeterConfig
+- collectPayment
+- cancelPayment
+- correctMeterReading
+
+Préserver les mécanismes :
+
+- SELECT ... FOR UPDATE.
+- Transactions SQL.
+- Contrôle de concurrence expectedPreviousIndex.
+- Gestion des conflits HTTP 409.
+- Absence de repli localStorage pour les opérations transactionnelles.
+- Annulation logique des relevés, sans suppression physique.
+- Vérification des permissions côté serveur.
+
+### En mode multi-tenant
+
+Toutes les données compteurs doivent être rattachées à la bonne agence.
+
+Les relevés d'un locataire d'une agence ne doivent jamais être accessibles depuis une autre agence.
+
+### En mode individuel
+
+Le module doit continuer à fonctionner avec la base de données propre à l'installation.
+
+La migration multi-agences ne doit pas casser les historiques de relevés déjà enregistrés.
+
+---
+
+# 12. GESTION DES ABONNEMENTS ET DES FORMULES
+
+Prévoir une gestion centralisée des formules commerciales.
+
+Le Super Administrateur doit pouvoir :
+
+- Créer une formule.
+- Modifier une formule.
+- Définir son prix.
+- Définir sa durée.
+- Définir les modules inclus.
+- Définir les limites éventuelles.
+- Attribuer une formule à une agence.
+- Prolonger un abonnement.
+- Suspendre un abonnement.
+- Réactiver un abonnement.
+- Consulter l'historique des abonnements.
+
+Chaque agence doit avoir un statut d'abonnement indépendant.
+
+Prévoir plusieurs états :
+
+- Essai.
+- Actif.
+- En attente.
+- Expiré.
+- Suspendu.
+
+La gestion des abonnements de la plateforme centrale ne doit pas rendre les installations individuelles dépendantes de celle-ci.
+
+Prévoir une politique de licence propre aux installations autonomes.
+
+---
+
+# 13. GESTION DES SMS ET FUTURE INTÉGRATION WHATSAPP
+
+GESIMMO Pro possède déjà une logique de rappels SMS avec Twilio.
+
+Préserver son fonctionnement en tenant compte de l'isolation des paramètres de chaque agence.
+
+Pour WhatsApp, prévoir une architecture future compatible avec Baileys et un service Node.js hébergé sur un VPS externe.
+
+Chaque agence devra pouvoir disposer de sa propre session WhatsApp.
+
+Le fonctionnement devra prévoir :
+
+- Une session indépendante par agence.
+- Un QR code de connexion.
+- Un statut de connexion.
+- Une reconnexion.
+- Une déconnexion.
+- Une gestion sécurisée des identifiants de session.
+- Une API HTTPS entre GESIMMO Pro et le service WhatsApp.
+
+Le service WhatsApp ne doit pas nécessiter l'exécution permanente de Node.js sur l'hébergement mutualisé LWS.
+
+Cette intégration doit être préparée architecturalement sans bloquer la migration multi-agences.
+
+Ne développe pas un faux système WhatsApp si le service externe n'est pas encore disponible.
+
+---
+
+# 14. TABLEAU DE BORD DU SUPER ADMINISTRATEUR
+
+Créer un tableau de bord global présentant :
+
+- Nombre total d'agences.
+- Agences actives.
+- Agences suspendues.
+- Agences en période d'essai.
+- Abonnements actifs.
+- Abonnements expirés.
+- Répartition des formules.
+- Évolution des nouvelles agences.
+- Modules les plus utilisés, si ces données sont réellement disponibles.
+- Revenus d'abonnements, uniquement si le système dispose de données fiables pour les calculer.
+
+Prévoir des filtres par période et par statut.
+
+Les données de ce tableau de bord sont réservées au Super Administrateur.
+
+Ne pas mélanger les indicateurs financiers des différentes agences avec les indicateurs financiers internes de chacune d'elles.
+
+---
+
+# 15. MIGRATION DES INSTALLATIONS INDIVIDUELLES EXISTANTES
+
+C'est un point essentiel.
+
+Je possède déjà des installations individuelles de GESIMMO Pro pour certaines agences.
+
+Je souhaite pouvoir continuer à les exploiter normalement.
+
+Je souhaite également pouvoir, si nécessaire, migrer certaines de ces agences vers la plateforme centrale.
+
+Il faut donc prévoir deux possibilités :
+
+**OPTION A : conserver l'agence en installation individuelle.**
+
+Elle continue à fonctionner sur son propre hébergement et sa propre base de données.
+
+**OPTION B : migrer l'agence vers la plateforme centrale.**
+
+Ses données sont transférées vers la base centrale, avec rattachement à son agency_id.
+
+### Procédure de migration
+
+Prévoir un outil ou une procédure contrôlée permettant :
+
+1. De sélectionner l'installation source.
+2. De réaliser une sauvegarde complète.
+3. D'analyser la structure de la base source.
+4. D'identifier les tables et les relations.
+5. De transférer les données.
+6. De rattacher les données à l'agence cible.
+7. De préserver les identifiants et les relations entre les enregistrements.
+8. De vérifier les totaux et les historiques financiers.
+9. De vérifier les relevés de compteurs.
+10. De produire un rapport de migration.
+11. De permettre une validation avant bascule définitive.
+
+La migration doit pouvoir être interrompue ou annulée de manière maîtrisée.
+
+**Ne jamais supprimer la base source automatiquement après une migration.**
+
+Ne jamais effectuer de migration destructive sans sauvegarde vérifiée.
+
+Ne pas modifier les installations existantes tant que leur compatibilité n'a pas été démontrée.
+
+---
+
+# 16. ÉVOLUTION DES BASES DE DONNÉES ET ALIGNEMENT DES BACKENDS
+
+Le projet possède deux backends :
+
+- Node.js / JSON.
+- PHP / MySQL.
+
+Les deux doivent continuer à respecter les mêmes contrats API et les mêmes règles métier.
+
+Auditer les divergences déjà identifiées dans le cahier des charges, notamment :
+
+- depositRefunds absent du schéma PHP initial.
+- Longueur de payments.period.
+- owners.folderFeesPaid.
+- Champs agency.tradeRegister, agency.ifu et agency.depositMandatory.
+- users.canAccessClosedSessions.
+- Tables ownerPayments et preFinancings.
+- Toute autre divergence découverte dans le code.
+
+Ne considère pas ces problèmes comme automatiquement corrigés.
+
+Vérifie leur état réel avant d'intervenir.
+
+Prévoir des migrations SQL versionnées, documentées, reproductibles et compatibles avec les installations individuelles.
+
+Les migrations doivent être idempotentes lorsque cela est possible.
+
+Ne jamais exécuter une migration destructive sur une base existante sans sauvegarde et validation.
+
+---
+
+# 17. INTERFACE UTILISATEUR ET EXPÉRIENCE UTILISATEUR
+
+Je souhaite conserver l'interface actuelle de GESIMMO Pro.
+
+Ne procède pas à une refonte graphique générale.
+
+Préserve :
+
+- Les écrans validés.
+- Les tableaux.
+- Les formulaires.
+- Les modales personnalisées.
+- Les filtres.
+- Les impressions.
+- Les rapports.
+- Les graphiques.
+- La navigation.
+- Le responsive mobile et ordinateur.
+
+Les nouveaux écrans doivent respecter le design system existant.
+
+Ajouter uniquement les éléments nécessaires à :
+
+- La console Super Administrateur.
+- La gestion des agences.
+- Le catalogue des modules.
+- Les abonnements.
+- Les domaines personnalisés.
+- Les informations de déploiement.
+- La configuration des agences.
+
+Les utilisateurs d'une agence ne doivent pas être perturbés par les fonctionnalités réservées au Super Administrateur.
+
+Conserver les modales personnalisées existantes au lieu d'introduire des window.confirm ou window.alert natifs.
+
+---
+
+# 18. COMPATIBILITÉ DES DÉPLOIEMENTS
+
+La nouvelle version doit permettre les déploiements suivants :
+
+### Déploiement centralisé
+
+Une seule application centrale, une base de données multi-agences et plusieurs agences indépendantes.
+
+### Déploiement individuel
+
+Une application déployée sur un hébergement propre, avec sa base de données indépendante.
+
+### Mise à jour des installations individuelles
+
+Prévoir une méthode permettant de mettre à jour une installation individuelle avec une nouvelle version du socle applicatif sans écraser ses données.
+
+La mise à jour doit :
+
+- Identifier la version actuelle.
+- Vérifier la compatibilité.
+- Sauvegarder les fichiers et la base.
+- Exécuter les migrations nécessaires.
+- Préserver les paramètres propres à l'agence.
+- Préserver les données métier.
+- Vérifier le fonctionnement après mise à jour.
+- Prévoir une possibilité de retour arrière.
+
+Ne pas supposer que toutes les installations individuelles sont à la même version.
+
+Prévoir un mécanisme de versionnement et de compatibilité.
+
+### Attention
+
+Une modification apportée à la plateforme centrale ne doit pas automatiquement modifier les installations individuelles déjà déployées.
+
+Chaque déploiement doit conserver son propre cycle de mise à jour.
+
+---
+
+# 19. TESTS OBLIGATOIRES
+
+Avant de considérer la mise à jour terminée, effectuer des tests sur les deux modes.
+
+### Tests multi-agences
+
+- Création de plusieurs agences.
+- Connexion de chaque administrateur.
+- Isolation des données.
+- Isolation des utilisateurs.
+- Isolation des paramètres.
+- Isolation des modules.
+- Isolation des compteurs.
+- Isolation des rapports.
+- Isolation des abonnements.
+- Vérification des accès API.
+- Vérification des permissions.
+
+### Tests individuels
+
+- Installation sur une base indépendante.
+- Connexion administrateur.
+- Création d'un propriétaire.
+- Création d'un bien.
+- Création d'un locataire.
+- Encaissement.
+- Préfinancement.
+- Paiement propriétaire.
+- Impression des rapports.
+- Gestion des compteurs.
+- Annulation d'un paiement.
+- Correction d'un relevé.
+- Mise à jour de l'installation sans perte de données.
+
+### Tests financiers
+
+Reprendre des scénarios existants et comparer les résultats avant et après migration.
+
+Vérifier particulièrement :
+
+- Les commissions.
+- Les préfinancements.
+- Les régularisations.
+- Les soldes propriétaires.
+- Les cautions.
+- Les charges locatives.
+- Les consommations d'eau et d'électricité.
+
+### Tests techniques
+
+- npm run build.
+- npm run lint ou tsc --noEmit selon les scripts existants.
+- Tests API Node.
+- Tests PHP.
+- php -l api.php.
+- Tests SQL sur MySQL.
+- Tests de concurrence.
+- Tests des transactions et rollback.
+- Vérification de l'environnement LWS.
+
+Ne prétends jamais qu'un test PHP ou MySQL est réussi s'il n'a pas réellement été exécuté.
+
+---
+
+# 20. MÉTHODE DE TRAVAIL OBLIGATOIRE
+
+Je ne souhaite pas que tu modifies immédiatement tous les fichiers.
+
+Tu dois travailler par phases.
+
+## PHASE 1 : AUDIT COMPLET
+
+Commence par analyser l'intégralité du code source et le cahier des charges.
+
+Présente :
+
+- L'architecture actuelle.
+- Les fichiers concernés.
+- Les tables existantes.
+- Les relations entre les données.
+- Les mécanismes d'authentification.
+- Les mécanismes de déploiement.
+- Les risques de régression.
+- Les divergences techniques.
+- Les éléments à préserver.
+- Les modifications nécessaires.
+
+Identifie particulièrement les éléments qui permettent actuellement de faire une installation individuelle.
+
+Ne suppose pas leur fonctionnement : vérifie-le dans le code.
+
+## PHASE 2 : PROPOSITION D'ARCHITECTURE
+
+Présente une architecture détaillée permettant de faire fonctionner les deux modes.
+
+Fournis :
+
+- Le schéma de fonctionnement.
+- La stratégie de séparation des données.
+- La gestion des agences.
+- La gestion des modules.
+- La gestion des abonnements.
+- La gestion des domaines.
+- Le système d'authentification.
+- La stratégie de migration.
+- La stratégie de mise à jour des installations individuelles.
+
+Explique clairement comment une agence pourra fonctionner en mode centralisé ou individuel.
+
+## PHASE 3 : PLAN DE MODIFICATION
+
+Présente la liste des fichiers qui seront créés, modifiés ou supprimés.
+
+Pour chaque fichier, explique :
+
+- Son rôle actuel.
+- La modification prévue.
+- La raison de cette modification.
+- Les fonctionnalités susceptibles d'être affectées.
+- Les tests nécessaires.
+
+Toute suppression de fichier ou de fonctionnalité doit être justifiée.
+
+## PHASE 4 : VALIDATION
+
+À la fin des trois premières phases, arrête-toi.
+
+Présente ton audit et ton plan d'exécution.
+
+Attends mon accord explicite avant de commencer les modifications importantes.
+
+Ne passe pas directement à la modification du projet sans cette validation.
+
+## PHASE 5 : DÉVELOPPEMENT PROGRESSIF
+
+Après validation :
+
+- Procède par étapes.
+- Modifie les fichiers nécessaires.
+- Conserve les fonctionnalités existantes.
+- Évite les modifications inutiles.
+- Vérifie chaque étape.
+- Corrige les erreurs détectées.
+- Documente les changements.
+
+Ne remplace pas tout le projet par une nouvelle version simplifiée.
+
+## PHASE 6 : VALIDATION ET LIVRAISON
+
+Fournis :
+
+- Le code source mis à jour.
+- Les migrations SQL.
+- Les nouvelles configurations.
+- La documentation de déploiement.
+- La procédure d'installation centrale.
+- La procédure d'installation individuelle.
+- La procédure de mise à jour des installations individuelles.
+- La procédure de migration d'une agence individuelle vers la plateforme centrale.
+- Les résultats des tests.
+- Les limites restantes.
+
+---
+
+# 21. RÈGLES ABSOLUES À RESPECTER
+
+1. Ne jamais supprimer le mode de déploiement individuel.
+2. Ne jamais rendre les installations individuelles dépendantes de la plateforme centrale.
+3. Ne jamais mélanger les données de plusieurs agences.
+4. Ne jamais modifier les calculs financiers validés sans justification et tests.
+5. Ne jamais perdre les historiques de paiements, de préfinancements ou de compteurs.
+6. Ne jamais utiliser localStorage comme base de données métier.
+7. Ne jamais faire confiance uniquement aux contrôles du frontend pour sécuriser les données.
+8. Ne jamais modifier les bases existantes sans sauvegarde.
+9. Ne jamais supprimer une fonctionnalité opérationnelle pour simplifier le code.
+10. Ne jamais effectuer une refonte graphique non demandée.
+11. Ne jamais prétendre qu'une fonctionnalité est opérationnelle si elle n'a pas été testée.
+12. Ne jamais créer de dépendance obligatoire à Node.js pour le fonctionnement PHP sur LWS.
+13. Ne jamais imposer un sous-domaine à chaque agence du mode SaaS.
+14. Ne jamais déployer automatiquement une nouvelle version centrale sur les installations individuelles.
+15. Ne jamais commencer les modifications importantes avant d'avoir présenté l'audit et obtenu mon accord.
+
+---
+
+# 22. OBJECTIF FINAL
+
+Je veux disposer d'un GESIMMO Pro professionnel, évolutif et commercialisable selon deux modèles :
+
+**PREMIER MODÈLE : SAAS MULTI-AGENCES**
+
+Une plateforme centrale qui me permet de créer et gérer plusieurs agences sans devoir créer un hébergement ou un sous-domaine pour chacune.
+
+**DEUXIÈME MODÈLE : INSTALLATION INDIVIDUELLE**
+
+Une installation autonome pour les agences qui souhaitent disposer de leur propre environnement, de leur propre base de données et de leur propre domaine.
+
+Les deux modèles doivent utiliser un socle applicatif commun autant que possible, conserver les mêmes fonctionnalités métier et pouvoir être mis à jour indépendamment.
+
+La console Super Administrateur doit me permettre de gérer les agences, les modules, les formules et les paramètres de la plateforme centrale.
+
+Les agences doivent rester strictement indépendantes les unes des autres.
+
+Le système doit être suffisamment bien conçu pour permettre l'ajout futur de nouveaux modules sans devoir reconstruire toute l'application.
+
+**COMMENCE MAINTENANT PAR LA PHASE 1 : L'AUDIT COMPLET DU CODE SOURCE ET DU CAHIER DES CHARGES.**
+
+Ne modifie aucun fichier pour le moment.
+
+Je veux d'abord recevoir un rapport d'audit détaillé, une proposition d'architecture hybride et un plan de migration sécurisé.
